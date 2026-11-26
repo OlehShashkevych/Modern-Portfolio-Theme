@@ -46,6 +46,10 @@ function shashkevych_enqueue_scripts() {
 
     wp_enqueue_style( 'shashkevych-style', get_template_directory_uri() . '/dist/style.css', array(), $css_ver );
     wp_enqueue_script( 'shashkevych-script', get_template_directory_uri() . '/dist/main.js', array(), $js_ver, array( 'strategy' => 'defer', 'in_footer' => true ) );
+    wp_localize_script( 'shashkevych-script', 'shashkevychAjax', array(
+        'url'   => admin_url( 'admin-ajax.php' ),
+        'nonce' => wp_create_nonce( 'shashkevych_load_projects' ),
+    ) );
 }
 add_action( 'wp_enqueue_scripts', 'shashkevych_enqueue_scripts' );
 
@@ -90,6 +94,149 @@ function shashkevych_project_archive_order( $query ) {
 }
 add_action( 'pre_get_posts', 'shashkevych_project_archive_order' );
 
+function shashkevych_get_project_stack( $post_id = null ) {
+    $post_id = $post_id ? $post_id : get_the_ID();
+    if ( ! $post_id || ! function_exists( 'carbon_get_post_meta' ) ) {
+        return array();
+    }
+
+    $raw = carbon_get_post_meta( $post_id, 'project_stack' );
+    if ( empty( $raw ) ) {
+        return array();
+    }
+
+    $tags = array();
+    if ( is_array( $raw ) ) {
+        foreach ( $raw as $item ) {
+            if ( is_array( $item ) && isset( $item['tag'] ) ) {
+                $tag = trim( (string) $item['tag'] );
+            } elseif ( is_string( $item ) ) {
+                $tag = trim( $item );
+            } else {
+                $tag = '';
+            }
+            if ( $tag !== '' ) {
+                $tags[] = $tag;
+            }
+        }
+    } elseif ( is_string( $raw ) ) {
+        foreach ( explode( ',', $raw ) as $part ) {
+            $tag = trim( $part );
+            if ( $tag !== '' ) {
+                $tags[] = $tag;
+            }
+        }
+    }
+
+    return $tags;
+}
+
+function shashkevych_render_project_card( $delay = 1, $forced_lang = null ) {
+    $client    = carbon_get_the_post_meta( 'project_client' );
+    $year      = carbon_get_the_post_meta( 'project_year' );
+    $video     = carbon_get_the_post_meta( 'project_video' );
+    $thumbnail = get_the_post_thumbnail_url( get_the_ID(), 'full' );
+    $stack     = shashkevych_get_project_stack( get_the_ID() );
+    ?>
+    <div class="group flex flex-col" data-reveal="rise" data-delay="<?php echo esc_attr( $delay ); ?>">
+        <div class="project-image-wrapper relative aspect-[16/10] bg-ag-light rounded-[32px] overflow-hidden cursor-pointer border border-black mb-6" data-project-url="<?php the_permalink(); ?>">
+            <?php if ( $video ) : ?>
+            <iframe src="<?php echo esc_url( $video ); ?>" class="w-full h-full pointer-events-none object-cover" allow="autoplay; encrypted-media" allowfullscreen loading="lazy"></iframe>
+            <?php elseif ( $thumbnail ) : ?>
+            <img src="<?php echo esc_url( $thumbnail ); ?>" alt="<?php the_title_attribute(); ?>" class="w-full h-full object-cover" loading="lazy" />
+            <?php else : ?>
+            <div class="w-full h-full flex items-center justify-center bg-ag-light">
+                <span class="text-6xl font-black text-gray-200 select-none"><?php echo esc_html( mb_substr( get_the_title(), 0, 1 ) ); ?></span>
+            </div>
+            <?php endif; ?>
+
+            <!-- Custom Cursor Button -->
+            <div class="watch-case-btn absolute top-0 left-0 w-[150px] h-[52px] bg-white text-ag-black font-semibold text-[15px] flex items-center justify-center gap-2 rounded-full pointer-events-none z-20 transition-transform duration-300 shadow-lg scale-0 opacity-0" style="margin-top: -26px; margin-left: -75px;">
+                <svg width="8" height="12" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 1L7 7L1 13"/></svg>
+                <?php echo esc_html( theme_t( 'Дивитись кейс', 'Watch case', 'Смотреть кейс', $forced_lang ) ); ?>
+            </div>
+        </div>
+
+        <div class="flex flex-col flex-grow">
+            <span class="text-[11px] font-black uppercase tracking-widest text-gray-400 mb-3 block">
+                <?php echo esc_html( $client ); ?> · <?php echo esc_html( $year ); ?>
+            </span>
+            <h3 class="text-[16px] font-[450] tracking-tight mb-2 leading-snug">
+                <a href="<?php the_permalink(); ?>" class="inline-block text-ag-black hover:text-ag-accent transition-colors">
+                    <?php the_title(); ?>
+                </a>
+            </h3>
+            <div class="text-[16px] font-[350] text-gray-500 leading-relaxed line-clamp-2 md:line-clamp-3 <?php echo ! empty( $stack ) ? 'mb-4' : 'mb-6'; ?>">
+                <?php echo wp_trim_words( get_the_excerpt(), 20 ); ?>
+            </div>
+            <?php if ( ! empty( $stack ) ) : ?>
+            <div class="flex flex-wrap gap-2 mb-6">
+                <?php foreach ( $stack as $tag ) : ?>
+                <span class="inline-flex items-center px-3 py-1 bg-[#F9F9FC] border border-[rgba(33,34,38,0.08)] rounded-full text-[12px] font-[450] text-gray-600 leading-none">
+                    <?php echo esc_html( $tag ); ?>
+                </span>
+                <?php endforeach; ?>
+            </div>
+            <?php endif; ?>
+            <a href="<?php the_permalink(); ?>" class="project-link btn-animated btn-animated-ghost self-start mt-auto">
+                <span class="btn-animated-bg"></span>
+                <span class="btn-animated-content">
+                    <span class="btn-animated-text">
+                        <span><?php echo esc_html( theme_t( 'Дивитись кейс', 'View case', 'Смотреть проект', $forced_lang ) ); ?></span>
+                        <span><?php echo esc_html( theme_t( 'Дивитись кейс', 'View case', 'Смотреть проект', $forced_lang ) ); ?></span>
+                    </span>
+                </span>
+            </a>
+        </div>
+    </div>
+    <?php
+}
+
+function shashkevych_ajax_load_projects() {
+    check_ajax_referer( 'shashkevych_load_projects', 'nonce' );
+
+    $paged    = isset( $_POST['page'] ) ? max( 1, absint( $_POST['page'] ) ) : 1;
+    $per_page = isset( $_POST['per_page'] ) ? max( 1, min( 50, absint( $_POST['per_page'] ) ) ) : (int) get_option( 'posts_per_page', 10 );
+    $lang     = isset( $_POST['lang'] ) ? sanitize_key( wp_unslash( $_POST['lang'] ) ) : '';
+
+    $args = array(
+        'post_type'      => 'project',
+        'post_status'    => 'publish',
+        'posts_per_page' => $per_page,
+        'paged'          => $paged,
+        'orderby'        => 'menu_order',
+        'order'          => 'ASC',
+    );
+    if ( $lang !== '' ) {
+        $args['lang'] = $lang;
+    }
+
+    $query = new WP_Query( $args );
+    $html  = '';
+
+    if ( $query->have_posts() ) {
+        ob_start();
+        $i = 0;
+        while ( $query->have_posts() ) {
+            $query->the_post();
+            shashkevych_render_project_card( ( $i % 5 ) + 1, $lang !== '' ? $lang : null );
+            $i++;
+        }
+        $html = ob_get_clean();
+        wp_reset_postdata();
+    }
+
+    $max_pages = (int) $query->max_num_pages;
+    wp_send_json_success( array(
+        'html'      => $html,
+        'page'      => $paged,
+        'max_pages' => $max_pages,
+        'has_more'  => $paged < $max_pages,
+    ) );
+}
+add_action( 'wp_ajax_shashkevych_load_projects', 'shashkevych_ajax_load_projects' );
+add_action( 'wp_ajax_nopriv_shashkevych_load_projects', 'shashkevych_ajax_load_projects' );
+
 // 4. Polylang Strings Registration
 function shashkevych_register_strings() {
     if ( function_exists( 'pll_register_string' ) ) {
@@ -102,8 +249,15 @@ function shashkevych_register_strings() {
 add_action( 'init', 'shashkevych_register_strings' );
 
 // 4.1 Inline Translations Helper
-function theme_t($uk, $en, $ru) {
-    $lang = function_exists('pll_current_language') ? pll_current_language() : 'en';
+function theme_t($uk, $en, $ru, $forced_lang = null) {
+    if ( is_string( $forced_lang ) && $forced_lang !== '' ) {
+        $lang = $forced_lang;
+    } else {
+        $lang = function_exists('pll_current_language') ? pll_current_language() : 'en';
+        if ( ! $lang ) {
+            $lang = 'en';
+        }
+    }
     if ($lang === 'uk') return $uk;
     if ($lang === 'ru') return $ru;
     return $en;
@@ -170,6 +324,16 @@ function crb_attach_theme_options() {
             Field::make( 'text', 'project_year', __( 'Year', 'shashkevych' ) ),
             Field::make( 'text', 'project_link', __( 'External Link', 'shashkevych' ) ),
             Field::make( 'text', 'project_video', __( 'Cover Video URL', 'shashkevych' ) )->set_help_text('Direct MP4 URL or YouTube/Vimeo embed'),
+            Field::make( 'complex', 'project_stack', __( 'Stack', 'shashkevych' ) )
+                ->setup_labels( array(
+                    'plural_name'   => __( 'Tags', 'shashkevych' ),
+                    'singular_name' => __( 'Tag', 'shashkevych' ),
+                ) )
+                ->set_help_text( __( 'Add technologies/tags (e.g. Custom WP Theme, PHP, JavaScript, ACF, Figma)', 'shashkevych' ) )
+                ->add_fields( array(
+                    Field::make( 'text', 'tag', __( 'Tag', 'shashkevych' ) ),
+                ) )
+                ->set_header_template( '<%- tag || "Tag" %>' ),
         ) );
 }
 add_action( 'carbon_fields_register_fields', 'crb_attach_theme_options' );
@@ -298,6 +462,7 @@ function crb_attach_blocks() {
                                     $year = carbon_get_the_post_meta('project_year');
                                     $video = carbon_get_the_post_meta('project_video');
                                     $thumbnail = get_the_post_thumbnail_url(get_the_ID(), 'full');
+                                    $stack = shashkevych_get_project_stack( get_the_ID() );
                             ?>
                             <div class="swiper-slide w-[85vw] md:w-[70vw] lg:w-[900px] shrink-0 pr-4 md:pr-10 box-border h-auto"
                                  data-client="<?php echo esc_attr($client); ?>"
@@ -305,6 +470,7 @@ function crb_attach_blocks() {
                                  data-title="<?php echo esc_attr(get_the_title()); ?>"
                                  data-excerpt="<?php echo esc_attr(wp_trim_words( get_the_excerpt(), 25 )); ?>"
                                  data-url="<?php the_permalink(); ?>"
+                                 data-stack="<?php echo esc_attr( wp_json_encode( $stack ) ); ?>"
                             >
                                 <div class="card-hover group flex flex-col transition-all h-full">
                                     <div class="project-image-wrapper relative aspect-[16/10] bg-ag-light rounded-[32px] overflow-hidden cursor-pointer border border-black" data-project-url="<?php the_permalink(); ?>">
@@ -340,8 +506,8 @@ function crb_attach_blocks() {
 
                 <!-- Text Container & Arrows -->
                 <div class="max-w-[1400px] mx-auto px-4 lg:px-6 mt-6 md:mt-10 flex flex-col md:flex-row justify-between relative" data-reveal="rise">
-                    <div class="w-full lg:w-[800px] relative overflow-hidden min-h-[180px] md:min-h-[250px]">
-                        <div id="project-text-container" class="absolute inset-0 flex flex-col w-full transition-transform duration-500 ease-in-out">
+                    <div class="w-full lg:w-[800px] relative overflow-hidden min-h-[210px] md:min-h-[260px]">
+                        <div id="project-text-container" class="relative flex flex-col w-full transition-transform duration-500 ease-in-out">
                             <div class="text-content-wrapper flex flex-col h-full w-full">
                                 <span class="project-client-year text-[11px] font-black uppercase tracking-widest text-gray-400 mb-3 block">
                                     <!-- Populated via JS -->
@@ -349,8 +515,9 @@ function crb_attach_blocks() {
                                 <h3 class="project-title text-[16px] font-[450] tracking-tight mb-2 leading-snug">
                                     <span class="inline-block text-ag-black"></span>
                                 </h3>
-                                <div class="project-excerpt text-[16px] font-[350] text-gray-500 leading-relaxed line-clamp-2 md:line-clamp-3 mb-8 max-w-xl">
+                                <div class="project-excerpt text-[16px] font-[350] text-gray-500 leading-relaxed line-clamp-2 md:line-clamp-3 mb-4 max-w-xl">
                                 </div>
+                                <div class="project-stack hidden flex-wrap gap-2 mb-6"></div>
                                 <a href="#" class="project-link btn-animated btn-animated-ghost self-start">
                                     <div class="btn-animated-bg"></div>
                                     <div class="btn-animated-content">

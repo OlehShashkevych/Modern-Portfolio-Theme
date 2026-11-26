@@ -31,71 +31,52 @@ $subheading = theme_t(
 <div class="py-12 md:py-24 relative z-20">
     <div class="max-w-[1400px] mx-auto px-4 lg:px-6">
         <?php if ( have_posts() ) : ?>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-16">
+            <div id="projects-grid" class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-16">
                 <?php 
                 $i = 0;
                 while ( have_posts() ) : the_post(); 
-                    $client = carbon_get_the_post_meta('project_client');
-                    $year = carbon_get_the_post_meta('project_year');
-                    $video = carbon_get_the_post_meta('project_video');
-                    $thumbnail = get_the_post_thumbnail_url(get_the_ID(), 'full');
-                    $delay = ($i % 5) + 1;
-                ?>
-                <div class="group flex flex-col" data-reveal="rise" data-delay="<?php echo $delay; ?>">
-                    <div class="project-image-wrapper relative aspect-[16/10] bg-ag-light rounded-[32px] overflow-hidden cursor-pointer border border-black mb-6" data-project-url="<?php the_permalink(); ?>">
-                        <?php if ( $video ) : ?>
-                        <iframe src="<?php echo esc_url($video); ?>" class="w-full h-full pointer-events-none object-cover" allow="autoplay; encrypted-media" allowfullscreen loading="lazy"></iframe>
-                        <?php elseif ( $thumbnail ) : ?>
-                        <img src="<?php echo esc_url($thumbnail); ?>" alt="<?php the_title_attribute(); ?>" class="w-full h-full object-cover" loading="lazy" />
-                        <?php else : ?>
-                        <div class="w-full h-full flex items-center justify-center bg-ag-light">
-                            <span class="text-6xl font-black text-gray-200 select-none"><?php echo substr(get_the_title(), 0, 1); ?></span>
-                        </div>
-                        <?php endif; ?>
-                        
-                        <!-- Custom Cursor Button -->
-                        <div class="watch-case-btn absolute top-0 left-0 w-[150px] h-[52px] bg-white text-ag-black font-semibold text-[15px] flex items-center justify-center gap-2 rounded-full pointer-events-none z-20 transition-transform duration-300 shadow-lg scale-0 opacity-0" style="margin-top: -26px; margin-left: -75px;">
-                            <svg width="8" height="12" viewBox="0 0 8 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 1L7 7L1 13"/></svg>
-                            <?php echo theme_t('Дивитись кейс', 'Watch case', 'Смотреть кейс'); ?>
-                        </div>
-                    </div>
-                    
-                    <div class="flex flex-col flex-grow">
-                        <span class="text-[11px] font-black uppercase tracking-widest text-gray-400 mb-3 block">
-                            <?php echo esc_html($client); ?> · <?php echo esc_html($year); ?>
-                        </span>
-                        <h3 class="text-[16px] font-[450] tracking-tight mb-2 leading-snug">
-                            <a href="<?php the_permalink(); ?>" class="inline-block text-ag-black hover:text-ag-accent transition-colors">
-                                <?php the_title(); ?>
-                            </a>
-                        </h3>
-                        <div class="text-[16px] font-[350] text-gray-500 leading-relaxed line-clamp-2 md:line-clamp-3 mb-6">
-                            <?php echo wp_trim_words( get_the_excerpt(), 20 ); ?>
-                        </div>
-                        <a href="<?php the_permalink(); ?>" class="project-link btn-animated btn-animated-ghost self-start mt-auto">
-                            <div class="btn-animated-bg"></div>
-                            <div class="btn-animated-content">
-                                <div class="btn-animated-text">
-                                    <span><?php echo theme_t('Дивитись кейс', 'View case', 'Смотреть проект'); ?></span>
-                                    <span><?php echo theme_t('Дивитись кейс', 'View case', 'Смотреть проект'); ?></span>
-                                </div>
-                            </div>
-                        </a>
-                    </div>
-                </div>
-                <?php 
-                $i++;
+                    shashkevych_render_project_card( ($i % 5) + 1 );
+                    $i++;
                 endwhile; 
                 ?>
             </div>
 
             <?php
-            the_posts_pagination( array(
-                'prev_text' => theme_t('Попередня', 'Previous', 'Предыдущая'),
-                'next_text' => theme_t('Наступна', 'Next', 'Следующая'),
-                'class' => 'mt-20 flex justify-center gap-4 pagination-antigravity'
-            ) );
+            global $wp_query;
+            $current_page = max( 1, (int) get_query_var( 'paged' ) );
+            $max_pages    = (int) $wp_query->max_num_pages;
+            $per_page     = (int) $wp_query->get( 'posts_per_page' ) ?: (int) get_option( 'posts_per_page', 10 );
+            $current_lang = function_exists( 'pll_current_language' ) ? (string) pll_current_language( 'slug' ) : '';
+            $label_more   = theme_t( 'Показати ще', 'Load more', 'Показать ещё' );
+            $label_load   = theme_t( 'Завантаження...', 'Loading...', 'Загрузка...' );
+            if ( $max_pages > $current_page ) :
             ?>
+            <div class="mt-16 md:mt-20 flex justify-center" id="projects-load-more-wrap">
+                <button
+                    type="button"
+                    id="projects-load-more"
+                    class="btn-animated border-0 cursor-pointer disabled:opacity-60 disabled:pointer-events-none"
+                    data-page="<?php echo esc_attr( $current_page ); ?>"
+                    data-max-pages="<?php echo esc_attr( $max_pages ); ?>"
+                    data-per-page="<?php echo esc_attr( $per_page ); ?>"
+                    data-lang="<?php echo esc_attr( $current_lang ); ?>"
+                    data-label-default="<?php echo esc_attr( $label_more ); ?>"
+                    data-label-loading="<?php echo esc_attr( $label_load ); ?>"
+                >
+                    <span class="btn-animated-bg"></span>
+                    <span class="btn-animated-content">
+                        <span class="btn-animated-text">
+                            <span class="js-load-more-label"><?php echo esc_html( $label_more ); ?></span>
+                            <span class="js-load-more-label"><?php echo esc_html( $label_more ); ?></span>
+                        </span>
+                        <span class="btn-animated-icon">
+                            <svg width="12" height="12" viewBox="0 0 14 14" fill="none" aria-hidden="true" class="opacity-80"><path d="M7 1V13M2 8L7 13L12 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                            <svg width="12" height="12" viewBox="0 0 14 14" fill="none" aria-hidden="true" class="opacity-80"><path d="M7 1V13M2 8L7 13L12 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        </span>
+                    </span>
+                </button>
+            </div>
+            <?php endif; ?>
 
         <?php else : ?>
             <p class="text-gray-500 text-lg text-center"><?php echo theme_t('Нічого не знайдено', 'Nothing Found', 'Ничего не найдено'); ?></p>

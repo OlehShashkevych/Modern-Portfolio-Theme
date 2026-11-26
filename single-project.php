@@ -7,6 +7,7 @@ $year = carbon_get_the_post_meta('project_year');
 $link = carbon_get_the_post_meta('project_link');
 $video = carbon_get_the_post_meta('project_video');
 $thumbnail = get_the_post_thumbnail_url(get_the_ID(), 'full');
+$stack = shashkevych_get_project_stack( get_the_ID() );
 ?>
 
 <section class="breakout relative min-h-[50vh] md:min-h-[60vh] flex flex-col items-center justify-center pt-32 md:pt-48 pb-12 md:pb-20 text-center overflow-hidden mb-8 md:mb-12">
@@ -34,7 +35,7 @@ $thumbnail = get_the_post_thumbnail_url(get_the_ID(), 'full');
         <?php endif; ?>
 
         <!-- Meta row -->
-        <div class="flex flex-wrap items-center justify-center gap-x-12 gap-y-6 pt-4" data-reveal="rise" data-delay="2">
+        <div class="flex flex-wrap items-start justify-center gap-x-8 sm:gap-x-12 gap-y-6 pt-4" data-reveal="rise" data-delay="2">
           <?php if ( $client ) : ?>
           <div class="text-center">
             <span class="text-xs font-bold uppercase tracking-widest text-gray-400 block mb-1"><?php echo theme_t('Клієнт', 'Client', 'Клиент'); ?></span>
@@ -64,6 +65,19 @@ $thumbnail = get_the_post_thumbnail_url(get_the_ID(), 'full');
                 <?php echo theme_t('Відвідати проєкт', 'Visit project', 'Посетить проект'); ?>
                 <svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true"><path d="M2 8L8 2M8 2H4M8 2V6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
               </a>
+            </div>
+          <?php endif; ?>
+
+          <?php if ( ! empty( $stack ) ) : ?>
+            <div class="text-center w-full sm:w-auto sm:max-w-xs md:max-w-sm">
+              <span class="text-xs font-bold uppercase tracking-widest text-gray-400 block mb-2"><?php echo theme_t('Стек', 'Stack', 'Стек'); ?></span>
+              <div class="flex flex-wrap items-center justify-center gap-1.5">
+                <?php foreach ( $stack as $tag ) : ?>
+                  <span class="inline-flex items-center px-3 py-1 bg-[#F9F9FC] border border-[rgba(33,34,38,0.08)] rounded-full text-[12px] font-[450] text-gray-600 leading-none">
+                    <?php echo esc_html( $tag ); ?>
+                  </span>
+                <?php endforeach; ?>
+              </div>
             </div>
           <?php endif; ?>
         </div>

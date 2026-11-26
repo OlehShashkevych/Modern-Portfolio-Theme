@@ -154,7 +154,37 @@ import { Navigation } from 'swiper/modules';
       const textTitle = document.querySelector('.project-title span');
       const textExcerpt = document.querySelector('.project-excerpt');
       const textMeta = document.querySelector('.project-client-year');
+      const textStack = document.querySelector('.project-stack');
       const textLink = document.querySelector('.project-link');
+
+      const renderStackTags = (container, stackAttr) => {
+        if (!container) return;
+        let tags = [];
+        if (stackAttr) {
+          try {
+            const parsed = JSON.parse(stackAttr);
+            if (Array.isArray(parsed)) {
+              tags = parsed.filter((t) => typeof t === 'string' && t.trim() !== '');
+            }
+          } catch (_) {
+            tags = [];
+          }
+        }
+        container.replaceChildren();
+        if (tags.length === 0) {
+          container.classList.add('hidden');
+          container.classList.remove('flex');
+          return;
+        }
+        container.classList.remove('hidden');
+        container.classList.add('flex');
+        tags.forEach((tag) => {
+          const span = document.createElement('span');
+          span.className = 'inline-flex items-center px-3 py-1 bg-[#F9F9FC] border border-[rgba(33,34,38,0.08)] rounded-full text-[12px] font-[450] text-gray-600 leading-none';
+          span.textContent = tag;
+          container.appendChild(span);
+        });
+      };
 
       const updateSliderText = (swiper) => {
         if (!textContainer) return;
@@ -166,6 +196,7 @@ import { Navigation } from 'swiper/modules';
         const client = activeSlide.getAttribute('data-client');
         const year = activeSlide.getAttribute('data-year');
         const url = activeSlide.getAttribute('data-url');
+        const stackAttr = activeSlide.getAttribute('data-stack');
         
         // Slide up out
         textContainer.classList.add('text-slide-up-out');
@@ -175,6 +206,7 @@ import { Navigation } from 'swiper/modules';
           if(textTitle) textTitle.textContent = title;
           if(textExcerpt) textExcerpt.textContent = excerpt;
           if(textMeta) textMeta.textContent = `${client} · ${year}`;
+          renderStackTags(textStack, stackAttr);
           if(textLink) textLink.setAttribute('href', url || '#');
           
           // Reset to bottom
@@ -213,9 +245,11 @@ import { Navigation } from 'swiper/modules';
             const client = activeSlide.getAttribute('data-client');
             const year = activeSlide.getAttribute('data-year');
             const url = activeSlide.getAttribute('data-url');
+            const stackAttr = activeSlide.getAttribute('data-stack');
             if(textTitle) textTitle.textContent = title;
             if(textExcerpt) textExcerpt.textContent = excerpt;
             if(textMeta) textMeta.textContent = `${client} · ${year}`;
+            renderStackTags(textStack, stackAttr);
             if(textLink) textLink.setAttribute('href', url || '#');
           },
           slideChange: function () {
@@ -226,71 +260,146 @@ import { Navigation } from 'swiper/modules';
           }
 
     // Custom Cursor Logic with micro-delay (lerp) - Global for all project-image-wrappers
-    const imageWrappers = document.querySelectorAll('.project-image-wrapper');
-    
-    imageWrappers.forEach(wrapper => {
-      const btn = wrapper.querySelector('.watch-case-btn');
-      if (!btn) return;
-      
-      let mouseX = 0, mouseY = 0;
-      let currentX = 0, currentY = 0;
-      let isHovering = false;
-      let animationFrameId;
+    function initProjectImageWrappers(root = document) {
+      const imageWrappers = root.querySelectorAll('.project-image-wrapper');
 
-      const lerp = (start, end, factor) => start + (end - start) * factor;
+      imageWrappers.forEach(wrapper => {
+        if (wrapper.dataset.cursorBound) return;
+        wrapper.dataset.cursorBound = '1';
 
-      const updateBtnPosition = () => {
-        if (!isHovering) return;
-        
-        currentX = lerp(currentX, mouseX, 0.15); // Adjust factor for delay amount (lower = more delay)
-        currentY = lerp(currentY, mouseY, 0.15);
-        
-        btn.style.transform = `translate(${currentX}px, ${currentY}px) scale(1)`;
-        
-        animationFrameId = requestAnimationFrame(updateBtnPosition);
-      };
-      
-      let cachedRect = null;
-      
-      wrapper.addEventListener('mouseenter', (e) => {
-        isHovering = true;
-        
-        // Initialize current position to mouse entry point to avoid flying in from 0,0
-        cachedRect = wrapper.getBoundingClientRect();
-        currentX = mouseX = e.clientX - cachedRect.left;
-        currentY = mouseY = e.clientY - cachedRect.top;
-        
-        btn.style.transform = `translate(${currentX}px, ${currentY}px) scale(0)`;
-        
-        btn.classList.remove('is-leaving');
-        btn.classList.add('is-active');
-        
-        updateBtnPosition();
+        const btn = wrapper.querySelector('.watch-case-btn');
+        if (!btn) return;
+
+        let mouseX = 0, mouseY = 0;
+        let currentX = 0, currentY = 0;
+        let isHovering = false;
+        let animationFrameId;
+
+        const lerp = (start, end, factor) => start + (end - start) * factor;
+
+        const updateBtnPosition = () => {
+          if (!isHovering) return;
+
+          currentX = lerp(currentX, mouseX, 0.15); // Adjust factor for delay amount (lower = more delay)
+          currentY = lerp(currentY, mouseY, 0.15);
+
+          btn.style.transform = `translate(${currentX}px, ${currentY}px) scale(1)`;
+
+          animationFrameId = requestAnimationFrame(updateBtnPosition);
+        };
+
+        let cachedRect = null;
+
+        wrapper.addEventListener('mouseenter', (e) => {
+          isHovering = true;
+
+          // Initialize current position to mouse entry point to avoid flying in from 0,0
+          cachedRect = wrapper.getBoundingClientRect();
+          currentX = mouseX = e.clientX - cachedRect.left;
+          currentY = mouseY = e.clientY - cachedRect.top;
+
+          btn.style.transform = `translate(${currentX}px, ${currentY}px) scale(0)`;
+
+          btn.classList.remove('is-leaving');
+          btn.classList.add('is-active');
+
+          updateBtnPosition();
+        });
+
+        wrapper.addEventListener('mousemove', (e) => {
+          if (!cachedRect) return;
+          mouseX = e.clientX - cachedRect.left;
+          mouseY = e.clientY - cachedRect.top;
+        });
+
+        wrapper.addEventListener('mouseleave', () => {
+          isHovering = false;
+          cachedRect = null;
+          cancelAnimationFrame(animationFrameId);
+
+          btn.classList.remove('is-active');
+          btn.classList.add('is-leaving');
+          // Scale down at current position
+          btn.style.transform = `translate(${currentX}px, ${currentY}px) scale(0)`;
+        });
+
+        // Ensure click on wrapper goes to the link
+        wrapper.addEventListener('click', () => {
+          const url = wrapper.getAttribute('data-project-url');
+          if (url) window.location.href = url;
+        });
       });
-      
-      wrapper.addEventListener('mousemove', (e) => {
-        if (!cachedRect) return;
-        mouseX = e.clientX - cachedRect.left;
-        mouseY = e.clientY - cachedRect.top;
+    }
+
+    initProjectImageWrappers(document);
+
+    // ── Projects Archive Load More ──
+    const loadMoreBtn = document.getElementById('projects-load-more');
+    const projectsGrid = document.getElementById('projects-grid');
+    if (loadMoreBtn && projectsGrid && window.shashkevychAjax?.url) {
+      loadMoreBtn.addEventListener('click', async () => {
+        if (loadMoreBtn.disabled) return;
+
+        const currentPage = parseInt(loadMoreBtn.dataset.page || '1', 10);
+        const nextPage = currentPage + 1;
+        const perPage = loadMoreBtn.dataset.perPage || '10';
+        const lang = loadMoreBtn.dataset.lang || '';
+        const defaultLabel = loadMoreBtn.dataset.labelDefault || 'Load more';
+        const loadingLabel = loadMoreBtn.dataset.labelLoading || 'Loading...';
+        const labelEls = loadMoreBtn.querySelectorAll('.js-load-more-label');
+
+        loadMoreBtn.disabled = true;
+        labelEls.forEach(el => { el.textContent = loadingLabel; });
+
+        const formData = new FormData();
+        formData.append('action', 'shashkevych_load_projects');
+        formData.append('nonce', window.shashkevychAjax.nonce || '');
+        formData.append('page', String(nextPage));
+        formData.append('per_page', perPage);
+        if (lang) formData.append('lang', lang);
+
+        try {
+          const response = await fetch(window.shashkevychAjax.url, {
+            method: 'POST',
+            body: formData,
+            credentials: 'same-origin',
+          });
+          const payload = await response.json();
+
+          if (!response.ok || !payload?.success) {
+            throw new Error('Failed to load projects');
+          }
+
+          const { html, page, has_more } = payload.data || {};
+          if (html) {
+            const temp = document.createElement('div');
+            temp.innerHTML = html;
+            const newCards = Array.from(temp.children);
+            newCards.forEach(card => projectsGrid.appendChild(card));
+
+            initProjectImageWrappers(projectsGrid);
+
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => {
+                newCards.forEach(card => card.classList.add('is-visible'));
+              });
+            });
+          }
+
+          loadMoreBtn.dataset.page = String(page || nextPage);
+
+          if (!has_more) {
+            document.getElementById('projects-load-more-wrap')?.remove();
+          } else {
+            labelEls.forEach(el => { el.textContent = defaultLabel; });
+            loadMoreBtn.disabled = false;
+          }
+        } catch (err) {
+          labelEls.forEach(el => { el.textContent = defaultLabel; });
+          loadMoreBtn.disabled = false;
+        }
       });
-      
-      wrapper.addEventListener('mouseleave', () => {
-        isHovering = false;
-        cachedRect = null;
-        cancelAnimationFrame(animationFrameId);
-        
-        btn.classList.remove('is-active');
-        btn.classList.add('is-leaving');
-        // Scale down at current position
-        btn.style.transform = `translate(${currentX}px, ${currentY}px) scale(0)`;
-      });
-      
-      // Ensure click on wrapper goes to the link
-      wrapper.addEventListener('click', () => {
-        const url = wrapper.getAttribute('data-project-url');
-        if (url) window.location.href = url;
-      });
-    });
+    }
 
     mobileMenu?.querySelectorAll('a').forEach((link) => {
       link.addEventListener('click', () => toggleMenu(false));
