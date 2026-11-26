@@ -4,6 +4,14 @@ if ( ! defined( 'ABSPATH' ) ) {
     exit; // Exit if accessed directly
 }
 
+// Site Configuration
+if ( ! defined( 'SHASHKEVYCH_CONTACT_EMAIL' ) ) {
+    define( 'SHASHKEVYCH_CONTACT_EMAIL', 'oleh@shashkevych.com' );
+}
+if ( ! defined( 'SHASHKEVYCH_LINKEDIN_URL' ) ) {
+    define( 'SHASHKEVYCH_LINKEDIN_URL', '' ); // TODO: add LinkedIn URL
+}
+
 // 1. Theme Setup
 function shashkevych_setup() {
     add_theme_support( 'title-tag' );
@@ -95,11 +103,24 @@ add_action( 'init', 'shashkevych_register_strings' );
 
 // 4.1 Inline Translations Helper
 function theme_t($uk, $en, $ru) {
-    $lang = function_exists('pll_current_language') ? pll_current_language() : 'uk';
+    $lang = function_exists('pll_current_language') ? pll_current_language() : 'en';
+    if ($lang === 'uk') return $uk;
     if ($lang === 'ru') return $ru;
-    if ($lang === 'en') return $en;
-    return $uk;
+    return $en;
 }
+
+// 4.2 Redirect disabled blog/post routes to current-language home
+function shashkevych_disable_blog_routes() {
+    if ( is_admin() ) {
+        return;
+    }
+    if ( ( is_home() && ! is_front_page() ) || is_singular( 'post' ) || is_category() || is_tag() || is_date() || is_author() ) {
+        $redirect_url = function_exists( 'pll_home_url' ) ? pll_home_url() : home_url( '/' );
+        wp_safe_redirect( $redirect_url, 301 );
+        exit;
+    }
+}
+add_action( 'template_redirect', 'shashkevych_disable_blog_routes' );
 
 // 5. Custom Gutenberg Category
 function shashkevych_block_categories( $categories, $post ) {
@@ -126,7 +147,8 @@ function crb_attach_theme_options() {
     Container::make( 'theme_options', __( 'Theme Options', 'shashkevych' ) )
         ->add_fields( array(
             Field::make( 'text', 'shashkevych_logo_text', __( 'Logo Text', 'shashkevych' ) ),
-            Field::make( 'text', 'shashkevych_email', __( 'Contact Email', 'shashkevych' ) ),
+            Field::make( 'text', 'shashkevych_email', __( 'Contact Email', 'shashkevych' ) )
+                ->set_default_value( SHASHKEVYCH_CONTACT_EMAIL ),
             Field::make( 'text', 'shashkevych_contact_title', __( 'Contact Title', 'shashkevych' ) ),
             Field::make( 'textarea', 'shashkevych_contact_text', __( 'Contact Text', 'shashkevych' ) ),
             Field::make( 'textarea', 'shashkevych_footer_text', __( 'Footer Copyright', 'shashkevych' ) ),
@@ -432,78 +454,7 @@ function crb_attach_blocks() {
             <?php
         } );
 
-    // 7.4 Latest Writing
-    Block::make( __( 'Latest Writing' ) )
-        ->set_category( 'shashkevych-blocks' )
-        ->add_fields( array(
-            Field::make( 'text', 'title', __( 'Section Title' ) ),
-            Field::make( 'text', 'link_text', __( 'All Writing Link Text' ) ),
-            Field::make( 'text', 'link_url', __( 'All Writing URL' ) ),
-            Field::make( 'association', 'selected_posts', __( 'Selected Posts' ) )
-                ->set_types( array(
-                    array(
-                        'type'      => 'post',
-                        'post_type' => 'post',
-                    )
-                ) ),
-        ) )
-        ->set_render_callback( function ( $fields, $attributes, $inner_blocks ) {
-            $selected = $fields['selected_posts'];
-            if ( ! empty( $selected ) ) {
-                $post_ids = wp_list_pluck( $selected, 'id' );
-                $posts = new WP_Query(array(
-                    'post_type'      => 'post',
-                    'post__in'       => $post_ids,
-                    'orderby'        => 'post__in',
-                    'posts_per_page' => -1,
-                ));
-            } else {
-                $posts = new WP_Query(array(
-                    'post_type' => 'post',
-                    'posts_per_page' => 3,
-                    'orderby' => 'date',
-                    'order' => 'DESC'
-                ));
-            }
-            ?>
-            <section class="mb-12 md:mb-32">
-                <div class="flex items-end justify-between mb-3">
-                    <h2 class="text-2xl md:text-3xl font-black tracking-tight text-ag-black" data-reveal="letters"><?php echo esc_html($fields['title']); ?></h2>
-                    <?php if ( $fields['link_text'] && $fields['link_url'] ) : ?>
-                    <a href="<?php echo esc_url($fields['link_url']); ?>" class="btn-ghost" data-reveal="left">
-                        <?php echo esc_html($fields['link_text']); ?>
-                        <svg width="12" height="10" viewBox="0 0 12 10" fill="none" aria-hidden="true"><path d="M1 5H11M6.5 1L11 5L6.5 9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                    </a>
-                    <?php endif; ?>
-                </div>
-                <span class="section-line mb-6 md:mb-10" data-reveal="line"></span>
-
-                <div class="grid grid-cols-1 md:grid-cols-3">
-                    <?php 
-                    $i = 1;
-                    if ( $posts->have_posts() ) : 
-                        while ( $posts->have_posts() ) : $posts->the_post(); 
-                    ?>
-                    <a href="<?php the_permalink(); ?>" class="card-hover group block p-6 transition-colors border-b md:border-b-0 md:border-r border-gray-200 md:[&:nth-child(3n)]:border-r-0 last:border-0 md:last:border-r-0" data-reveal="rise" data-delay="<?php echo $i; ?>">
-                        <h3 class="text-sm font-bold text-ag-black group-hover:text-ag-accent transition-colors mb-2 leading-snug">
-                            <?php the_title(); ?>
-                        </h3>
-                        <div class="text-xs text-gray-500 leading-relaxed line-clamp-3">
-                            <?php echo wp_trim_words( get_the_excerpt(), 20 ); ?>
-                        </div>
-                    </a>
-                    <?php 
-                        $i++;
-                        endwhile; 
-                        wp_reset_postdata();
-                    endif; 
-                    ?>
-                </div>
-            </section>
-            <?php
-        } );
-
-    // 7.5 About Section
+    // 7.4 About Section
     Block::make( __( 'About Section' ) )
         ->set_category( 'shashkevych-blocks' )
         ->add_fields( array(
@@ -537,188 +488,5 @@ function crb_attach_blocks() {
             <?php
         } );
 
-    // 7.4 Split Promo
-    Block::make( __( 'Split Promo' ) )
-        ->set_category( 'shashkevych-blocks' )
-        ->add_fields( array(
-            Field::make( 'text', 'left_tag', __( 'Left Tag' ) )->set_default_value('Available at no charge'),
-            Field::make( 'text', 'left_title', __( 'Left Title' ) )->set_default_value('For developers'),
-            Field::make( 'textarea', 'left_text', __( 'Left Text' ) )->set_default_value('Achieve new heights'),
-            Field::make( 'text', 'left_btn_text', __( 'Left Button Text' ) )->set_default_value('Download'),
-            Field::make( 'text', 'left_btn_url', __( 'Left Button URL' ) ),
-            
-            Field::make( 'text', 'right_tag', __( 'Right Tag' ) )->set_default_value('Now Available!'),
-            Field::make( 'text', 'right_title', __( 'Right Title' ) )->set_default_value('For organizations'),
-            Field::make( 'textarea', 'right_text', __( 'Right Text' ) )->set_default_value('Level up your entire team'),
-            Field::make( 'text', 'right_btn_text', __( 'Right Button Text' ) )->set_default_value('Read More'),
-            Field::make( 'text', 'right_btn_url', __( 'Right Button URL' ) ),
-        ) )
-        ->set_render_callback( function ( $fields, $attributes, $inner_blocks ) {
-            ?>
-            <section class="split-promo-block breakout relative py-12 md:py-20 lg:py-32 overflow-hidden bg-white border-y border-[rgba(33,34,38,0.05)]">
-                <div class="split-promo-canvas absolute inset-0 z-0 pointer-events-none"></div>
-                <div class="max-w-[1400px] mx-auto px-4 lg:px-6 relative z-10 flex flex-col md:flex-row min-h-[400px] md:min-h-[600px] gap-4 md:gap-8">
-                    <!-- Left Side -->
-                    <div class="flex-1 flex flex-col items-center justify-center text-center split-promo-left group relative">
-                        <span class="text-[11px] font-semibold px-3 py-1.5 border border-gray-100 rounded-full mb-6 bg-white/50 backdrop-blur-md shadow-[0_2px_10px_rgba(0,0,0,0.03)] uppercase tracking-wider text-gray-500">
-                            <?php echo esc_html($fields['left_tag']); ?>
-                        </span>
-                        <h2 class="text-3xl md:text-4xl lg:text-[40px] font-[450] text-ag-black tracking-tight mb-2">
-                            <?php echo esc_html($fields['left_title']); ?>
-                        </h2>
-                        <p class="text-[16px] md:text-[20px] font-[350] text-gray-500 mb-8 max-w-sm leading-relaxed">
-                            <?php echo esc_html($fields['left_text']); ?>
-                        </p>
-                        <?php if ( $fields['left_btn_text'] && $fields['left_btn_url'] ) : ?>
-                        <a href="<?php echo esc_url($fields['left_btn_url']); ?>" class="btn-animated pointer-events-auto shadow-lg hover:shadow-xl transition-shadow">
-                            <div class="btn-animated-bg"></div>
-                            <div class="btn-animated-content">
-                                <div class="btn-animated-text">
-                                    <span><?php echo esc_html($fields['left_btn_text']); ?></span>
-                                    <span><?php echo esc_html($fields['left_btn_text']); ?></span>
-                                </div>
-                            </div>
-                        </a>
-                        <?php endif; ?>
-                    </div>
-                    <!-- Right Side -->
-                    <div class="flex-1 flex flex-col items-center justify-center text-center split-promo-right group relative">
-                        <span class="text-[11px] font-semibold px-3 py-1.5 border border-gray-100 rounded-full mb-6 bg-white/50 backdrop-blur-md shadow-[0_2px_10px_rgba(0,0,0,0.03)] uppercase tracking-wider text-gray-500">
-                            <?php echo esc_html($fields['right_tag']); ?>
-                        </span>
-                        <h2 class="text-3xl md:text-4xl lg:text-[40px] font-[450] text-ag-black tracking-tight mb-2">
-                            <?php echo esc_html($fields['right_title']); ?>
-                        </h2>
-                        <p class="text-[16px] md:text-[20px] font-[350] text-gray-500 mb-8 max-w-sm leading-relaxed">
-                            <?php echo esc_html($fields['right_text']); ?>
-                        </p>
-                        <?php if ( $fields['right_btn_text'] && $fields['right_btn_url'] ) : ?>
-                        <a href="<?php echo esc_url($fields['right_btn_url']); ?>" class="btn-animated btn-animated-ghost pointer-events-auto shadow-sm hover:shadow-md transition-shadow">
-                            <div class="btn-animated-bg"></div>
-                            <div class="btn-animated-content">
-                                <div class="btn-animated-text">
-                                    <span><?php echo esc_html($fields['right_btn_text']); ?></span>
-                                    <span><?php echo esc_html($fields['right_btn_text']); ?></span>
-                                </div>
-                            </div>
-                        </a>
-                        <?php endif; ?>
-                    </div>
-                </div>
-            </section>
-            <?php
-        } );
-
-    // 7.7 Latest Blogs
-    Block::make( __( 'Latest Blogs' ) )
-        ->set_category( 'shashkevych-blocks' )
-        ->add_fields( array(
-            Field::make( 'text', 'title', __( 'Section Title' ) )->set_default_value('Latest Blogs'),
-            Field::make( 'text', 'link_text', __( 'View blog Link Text' ) )->set_default_value('View blog'),
-            Field::make( 'text', 'link_url', __( 'View blog URL' ) ),
-        ) )
-        ->set_render_callback( function ( $fields, $attributes, $inner_blocks ) {
-            $posts_query = new WP_Query(array(
-                'post_type' => 'post',
-                'posts_per_page' => 8,
-                'orderby' => 'date',
-                'order' => 'DESC'
-            ));
-            
-            $raw_posts = array();
-            if ( $posts_query->have_posts() ) {
-                while ( $posts_query->have_posts() ) {
-                    $posts_query->the_post();
-                    $raw_posts[] = array(
-                        'id' => get_the_ID(),
-                        'title' => get_the_title(),
-                        'link' => get_the_permalink(),
-                        'excerpt' => get_the_excerpt(),
-                        'date' => get_the_date('M j, Y'),
-                        'category' => get_the_category() ? get_the_category()[0]->name : '',
-                        'thumbnail' => get_the_post_thumbnail_url(get_the_ID(), 'large')
-                    );
-                }
-                wp_reset_postdata();
-            }
-
-            if (empty($raw_posts)) return;
-
-            $slider_posts = $raw_posts;
-            while(count($slider_posts) < 8) {
-                $slider_posts = array_merge($slider_posts, $raw_posts);
-            }
-            $slider_posts = array_slice($slider_posts, 0, 8);
-            ?>
-            <section class="breakout py-8 md:py-12 mb-8 md:mb-16 overflow-hidden bg-white relative">
-                <div class="max-w-[1400px] mx-auto px-4 lg:px-6 mb-8 md:mb-12">
-                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
-                        <h2 class="text-[36px] font-[450] text-ag-black tracking-tight m-0" data-reveal="letters"><?php echo esc_html($fields['title']); ?></h2>
-                        <?php if ( $fields['link_text'] && $fields['link_url'] ) : ?>
-                        <a href="<?php echo esc_url($fields['link_url']); ?>" class="btn-animated btn-animated-ghost hidden md:inline-flex" data-reveal="rise" data-delay="1">
-                            <div class="btn-animated-bg"></div>
-                            <div class="btn-animated-content">
-                                <div class="btn-animated-text">
-                                    <span><?php echo esc_html($fields['link_text']); ?></span>
-                                    <span><?php echo esc_html($fields['link_text']); ?></span>
-                                </div>
-                                <div class="btn-animated-icon">
-                                    <svg width="12" height="12" viewBox="0 0 14 14" fill="none" aria-hidden="true" class="opacity-80"><path d="M1 7H13M8 2L13 7L8 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                                    <svg width="12" height="12" viewBox="0 0 14 14" fill="none" aria-hidden="true" class="opacity-80"><path d="M1 7H13M8 2L13 7L8 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                                </div>
-                            </div>
-                        </a>
-                        <?php endif; ?>
-                    </div>
-                </div>
-
-                <div class="relative max-w-[1400px] mx-auto px-4 lg:px-6" data-reveal="rise">
-                    <div class="swiper blogs-slider w-full overflow-visible">
-                        <div class="swiper-wrapper">
-                            <?php foreach($slider_posts as $post) : ?>
-                            <div class="swiper-slide cursor-pointer group !h-auto">
-                                <a href="<?php echo esc_url($post['link']); ?>" class="block h-full flex flex-col">
-                                    <div class="w-full aspect-square bg-[#111111] rounded-[20px] overflow-hidden mb-6 flex items-center justify-center relative shadow-sm transition-transform duration-500 group-hover:scale-[1.02]">
-                                        <?php if($post['thumbnail']) : ?>
-                                            <img src="<?php echo esc_url($post['thumbnail']); ?>" alt="<?php echo esc_attr($post['title']); ?>" class="w-full h-full object-cover">
-                                        <?php else : ?>
-                                            <span class="text-white text-6xl font-bold opacity-80"><?php echo esc_html(mb_substr($post['title'], 0, 1)); ?></span>
-                                        <?php endif; ?>
-                                    </div>
-                                    <h3 class="text-[16px] font-[450] tracking-tight text-ag-black mb-2 leading-snug group-hover:text-ag-accent transition-colors duration-300">
-                                        <?php echo esc_html($post['title']); ?>
-                                    </h3>
-                                    <div class="text-[16px] font-[350] text-gray-500 leading-relaxed line-clamp-2 md:line-clamp-3 mb-8">
-                                        <?php echo wp_trim_words( $post['excerpt'], 20 ); ?>
-                                    </div>
-                                    <div class="project-link btn-animated btn-animated-ghost self-start mt-auto">
-                                        <div class="btn-animated-bg"></div>
-                                        <div class="btn-animated-content">
-                                            <div class="btn-animated-text">
-                                                <span><?php echo theme_t('Читати блог', 'Read blog', 'Читать блог'); ?></span>
-                                                <span><?php echo theme_t('Читати блог', 'Read blog', 'Читать блог'); ?></span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </a>
-                            </div>
-                            <?php endforeach; ?>
-                        </div>
-                    </div>
-                    
-                    <div class="mt-8 md:mt-10 flex justify-center md:justify-start">
-                        <div class="inline-flex items-center gap-1 bg-[#F8F9FC] p-1 rounded-full">
-                            <button aria-label="Previous" class="blogs-prev custom-arrow-btn w-9 h-9 rounded-full bg-transparent flex items-center justify-center transition-colors">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
-                            </button>
-                            <button aria-label="Next" class="blogs-next custom-arrow-btn w-9 h-9 rounded-full bg-transparent flex items-center justify-center transition-colors">
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </section>
-            <?php
-        } );
 }
 add_action( 'carbon_fields_register_fields', 'crb_attach_blocks' );

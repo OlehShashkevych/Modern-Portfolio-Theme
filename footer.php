@@ -21,7 +21,7 @@
                         echo esc_html( function_exists('pll__') ? pll__($contact_text) : $contact_text ); 
                     ?>
                 </p>
-                <?php $email = carbon_get_theme_option('shashkevych_email'); ?>
+                <?php $email = carbon_get_theme_option('shashkevych_email') ?: SHASHKEVYCH_CONTACT_EMAIL; ?>
                 <?php if ($email) : ?>
                 <div class="flex gap-4">
                     <a href="mailto:<?php echo esc_attr($email); ?>" class="js-footer-email-btn inline-flex items-center justify-center px-6 py-3 bg-white text-black text-[15px] font-semibold rounded-full hover:bg-gray-200 transition-colors pointer-events-auto">
@@ -83,9 +83,16 @@
                 <!-- Socials (from Theme Settings) -->
                 <div class="flex flex-col gap-4">
                     <?php 
-                    $socials = carbon_get_theme_option('shashkevych_social_links'); 
+                    $socials = carbon_get_theme_option('shashkevych_social_links');
+                    $has_linkedin = false;
                     if ( ! empty( $socials ) ) :
                         foreach ( $socials as $social ) :
+                            if ( empty( $social['url'] ) || empty( $social['title'] ) ) {
+                                continue;
+                            }
+                            if ( stripos( $social['title'], 'linkedin' ) !== false || stripos( $social['url'], 'linkedin.com' ) !== false ) {
+                                $has_linkedin = true;
+                            }
                     ?>
                         <a href="<?php echo esc_url($social['url']); ?>" class="nav-link hover:text-ag-black transition-colors inline-block w-max" target="_blank" rel="noopener noreferrer">
                             <?php echo esc_html($social['title']); ?>
@@ -93,7 +100,14 @@
                     <?php 
                         endforeach;
                     endif;
+
+                    $linkedin_url = defined( 'SHASHKEVYCH_LINKEDIN_URL' ) ? trim( SHASHKEVYCH_LINKEDIN_URL ) : '';
+                    if ( ! $has_linkedin && $linkedin_url !== '' ) :
                     ?>
+                        <a href="<?php echo esc_url( $linkedin_url ); ?>" class="nav-link hover:text-ag-black transition-colors inline-block w-max" target="_blank" rel="noopener noreferrer">
+                            LinkedIn
+                        </a>
+                    <?php endif; ?>
                 </div>
 
             </div>
