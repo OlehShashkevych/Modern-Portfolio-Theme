@@ -94,8 +94,8 @@ add_action( 'pre_get_posts', 'shashkevych_project_archive_order' );
 function shashkevych_register_strings() {
     if ( function_exists( 'pll_register_string' ) ) {
         // Register Theme Options for translation
-        pll_register_string( 'Theme Options', carbon_get_theme_option('shashkevych_contact_title') ?: 'Get in touch', 'shashkevych', false );
-        pll_register_string( 'Theme Options', carbon_get_theme_option('shashkevych_contact_text') ?: 'Feel free to contact me', 'shashkevych', true );
+        pll_register_string( 'Theme Options', carbon_get_theme_option('shashkevych_contact_title') ?: 'Need a reliable WordPress partner?', 'shashkevych', false );
+        pll_register_string( 'Theme Options', carbon_get_theme_option('shashkevych_contact_text') ?: 'Open for ongoing agency collaboration and project-based work. Drop me a line — no unnecessary calls.', 'shashkevych', true );
         pll_register_string( 'Theme Options', carbon_get_theme_option('shashkevych_footer_text') ?: '© ' . date('Y') . '.', 'shashkevych', true );
     }
 }
@@ -149,8 +149,10 @@ function crb_attach_theme_options() {
             Field::make( 'text', 'shashkevych_logo_text', __( 'Logo Text', 'shashkevych' ) ),
             Field::make( 'text', 'shashkevych_email', __( 'Contact Email', 'shashkevych' ) )
                 ->set_default_value( SHASHKEVYCH_CONTACT_EMAIL ),
-            Field::make( 'text', 'shashkevych_contact_title', __( 'Contact Title', 'shashkevych' ) ),
-            Field::make( 'textarea', 'shashkevych_contact_text', __( 'Contact Text', 'shashkevych' ) ),
+            Field::make( 'text', 'shashkevych_contact_title', __( 'Contact Title', 'shashkevych' ) )
+                ->set_default_value( 'Need a reliable WordPress partner?' ),
+            Field::make( 'textarea', 'shashkevych_contact_text', __( 'Contact Text', 'shashkevych' ) )
+                ->set_default_value( 'Open for ongoing agency collaboration and project-based work. Drop me a line — no unnecessary calls.' ),
             Field::make( 'textarea', 'shashkevych_footer_text', __( 'Footer Copyright', 'shashkevych' ) ),
             Field::make( 'complex', 'shashkevych_social_links', __( 'Social Links', 'shashkevych' ) )
                 ->add_fields( array(
@@ -485,6 +487,81 @@ function crb_attach_blocks() {
                     <?php endif; ?>
                 </div>
             </div>
+            <?php
+        } );
+
+    // 7.5 Features Grid
+    Block::make( __( 'Features Grid', 'shashkevych' ) )
+        ->set_category( 'shashkevych-blocks' )
+        ->add_fields( array(
+            Field::make( 'text', 'title', __( 'Section Title', 'shashkevych' ) ),
+            Field::make( 'text', 'subtitle', __( 'Section Subtitle', 'shashkevych' ) ),
+            Field::make( 'complex', 'items', __( 'Cards', 'shashkevych' ) )
+                ->set_layout( 'tabbed-vertical' )
+                ->add_fields( array(
+                    Field::make( 'text', 'title', __( 'Card Title', 'shashkevych' ) ),
+                    Field::make( 'textarea', 'description', __( 'Card Description', 'shashkevych' ) ),
+                ) )
+                ->set_header_template( '<%- title || "Card" %>' ),
+        ) )
+        ->set_render_callback( function ( $fields, $attributes, $inner_blocks ) {
+            $title    = isset( $fields['title'] ) ? trim( $fields['title'] ) : '';
+            $subtitle = isset( $fields['subtitle'] ) ? trim( $fields['subtitle'] ) : '';
+            $items    = ! empty( $fields['items'] ) && is_array( $fields['items'] ) ? $fields['items'] : array();
+
+            if ( $title === '' && empty( $items ) ) {
+                return;
+            }
+            ?>
+            <section class="breakout py-8 md:py-12 mb-8 md:mb-16 bg-white">
+                <div class="max-w-[1400px] mx-auto px-4 lg:px-6">
+                    <?php if ( $title !== '' || $subtitle !== '' ) : ?>
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-8 md:mb-12">
+                        <?php if ( $title !== '' ) : ?>
+                            <h2 class="text-[36px] font-[450] text-ag-black tracking-tight m-0" data-reveal="letters">
+                                <?php echo esc_html( $title ); ?>
+                            </h2>
+                        <?php endif; ?>
+                        <?php if ( $subtitle !== '' ) : ?>
+                            <p class="text-[16px] font-normal text-gray-500 max-w-md m-0 text-left md:text-right" data-reveal="rise" data-delay="1">
+                                <?php echo esc_html( $subtitle ); ?>
+                            </p>
+                        <?php endif; ?>
+                    </div>
+                    <?php endif; ?>
+
+                    <?php if ( ! empty( $items ) ) : ?>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-8">
+                        <?php
+                        $card_number = 0;
+                        foreach ( $items as $item ) :
+                            $card_title = isset( $item['title'] ) ? trim( $item['title'] ) : '';
+                            $card_desc  = isset( $item['description'] ) ? trim( $item['description'] ) : '';
+                            if ( $card_title === '' && $card_desc === '' ) {
+                                continue;
+                            }
+                            $card_number++;
+                        ?>
+                        <div class="bg-[#F9F9FC] border border-[rgba(33,34,38,0.08)] hover:border-[rgba(33,34,38,0.18)] rounded-[24px] md:rounded-[32px] p-7 md:p-10 lg:p-12 flex flex-col transition-colors duration-300">
+                            <span class="text-[11px] font-semibold uppercase tracking-widest text-gray-400 tabular-nums mb-6 block">
+                                <?php echo esc_html( sprintf( '%02d', $card_number ) ); ?>
+                            </span>
+                            <?php if ( $card_title !== '' ) : ?>
+                            <h3 class="text-[20px] md:text-[24px] font-[450] text-ag-black tracking-tight leading-snug mb-3 m-0">
+                                <?php echo esc_html( $card_title ); ?>
+                            </h3>
+                            <?php endif; ?>
+                            <?php if ( $card_desc !== '' ) : ?>
+                            <p class="text-[16px] font-[350] text-gray-500 leading-relaxed m-0 max-w-lg">
+                                <?php echo esc_html( $card_desc ); ?>
+                            </p>
+                            <?php endif; ?>
+                        </div>
+                        <?php endforeach; ?>
+                    </div>
+                    <?php endif; ?>
+                </div>
+            </section>
             <?php
         } );
 

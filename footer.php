@@ -11,13 +11,13 @@
             <div class="max-w-2xl pointer-events-auto">
                 <h2 class="text-4xl md:text-5xl lg:text-[56px] font-[450] tracking-tight mb-4 leading-[1.1]">
                     <?php 
-                        $contact_title = carbon_get_theme_option('shashkevych_contact_title') ?: 'Download Google Antigravity for Windows';
+                        $contact_title = carbon_get_theme_option('shashkevych_contact_title') ?: 'Need a reliable WordPress partner?';
                         echo esc_html( function_exists('pll__') ? pll__($contact_title) : $contact_title ); 
                     ?>
                 </h2>
                 <p class="text-[18px] md:text-[20px] text-gray-400 mb-10 max-w-lg leading-relaxed font-[350]">
                     <?php 
-                        $contact_text = carbon_get_theme_option('shashkevych_contact_text') ?: 'Achieve new heights';
+                        $contact_text = carbon_get_theme_option('shashkevych_contact_text') ?: 'Open for ongoing agency collaboration and project-based work. Drop me a line — no unnecessary calls.';
                         echo esc_html( function_exists('pll__') ? pll__($contact_text) : $contact_text ); 
                     ?>
                 </p>
@@ -41,7 +41,7 @@
             <!-- Left heading -->
             <div class="w-full md:w-1/3">
                 <h3 class="text-[28px] md:text-[32px] font-[450] tracking-tight text-ag-black leading-snug">
-                    <?php echo theme_t('Досвід злету', 'Experience liftoff', 'Опыт взлета'); ?>
+                    <?php echo theme_t('Кастомний WordPress · Async & White-Label', 'Custom WordPress · Async & White-Label', 'Кастомный WordPress · Async & White-Label'); ?>
                 </h3>
             </div>
 
