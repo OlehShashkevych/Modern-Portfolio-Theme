@@ -698,7 +698,7 @@ function crb_attach_blocks() {
                     <?php endif; ?>
 
                     <?php if ( ! empty( $items ) ) : ?>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-8">
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 xl:gap-6">
                         <?php
                         $card_number = 0;
                         foreach ( $items as $item ) :
@@ -708,18 +708,19 @@ function crb_attach_blocks() {
                                 continue;
                             }
                             $card_number++;
+                            $delay = ( ( $card_number - 1 ) % 4 ) + 1;
                         ?>
-                        <div class="bg-[#F9F9FC] border border-[rgba(33,34,38,0.08)] hover:border-[rgba(33,34,38,0.18)] rounded-[24px] md:rounded-[32px] p-7 md:p-10 lg:p-12 flex flex-col transition-colors duration-300">
+                        <div class="service-card bg-[#F9F9FC] border border-[rgba(33,34,38,0.08)] rounded-[24px] md:rounded-[32px] p-6 xl:p-8 flex flex-col" data-reveal="rise" data-delay="<?php echo esc_attr( $delay ); ?>">
                             <span class="text-[11px] font-semibold uppercase tracking-widest text-gray-400 tabular-nums mb-6 block">
                                 <?php echo esc_html( sprintf( '%02d', $card_number ) ); ?>
                             </span>
                             <?php if ( $card_title !== '' ) : ?>
-                            <h3 class="text-[20px] md:text-[24px] font-[450] text-ag-black tracking-tight leading-snug mb-3 m-0">
+                            <h3 class="text-[19px] xl:text-[21px] font-[450] text-ag-black tracking-tight leading-snug mb-3 m-0">
                                 <?php echo esc_html( $card_title ); ?>
                             </h3>
                             <?php endif; ?>
                             <?php if ( $card_desc !== '' ) : ?>
-                            <p class="text-[16px] font-[350] text-gray-500 leading-relaxed m-0 max-w-lg">
+                            <p class="text-[15px] font-[350] text-gray-500 leading-relaxed m-0">
                                 <?php echo esc_html( $card_desc ); ?>
                             </p>
                             <?php endif; ?>

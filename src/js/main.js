@@ -409,6 +409,33 @@ import { Navigation } from 'swiper/modules';
       if (window.innerWidth >= 768) toggleMenu(false);
     });
 
+    // ── Development Services Section Animations ──
+    const devServices = document.getElementById('development-services');
+    if (devServices) {
+      const heading = devServices.querySelector('h2');
+      if (heading && !heading.hasAttribute('data-reveal')) {
+        heading.setAttribute('data-reveal', 'letters');
+      }
+
+      const subtitle = heading?.nextElementSibling?.tagName === 'P' ? heading.nextElementSibling : null;
+      if (subtitle && !subtitle.hasAttribute('data-reveal')) {
+        subtitle.setAttribute('data-reveal', 'rise');
+        subtitle.setAttribute('data-delay', '1');
+      }
+
+      const grid = devServices.querySelector('.wp-block-group-is-layout-grid, .is-layout-grid');
+      if (grid) {
+        const cards = Array.from(grid.children).filter((el) => el.matches('.wp-block-group'));
+        cards.forEach((card, index) => {
+          card.classList.add('service-card');
+          if (!card.hasAttribute('data-reveal')) {
+            card.setAttribute('data-reveal', 'rise');
+            card.setAttribute('data-delay', String((index % 4) + 1));
+          }
+        });
+      }
+    }
+
     // ── Scroll-reveal + Letter-split ──
     document.documentElement.classList.add('js-ready');
 
@@ -473,6 +500,11 @@ import { Navigation } from 'swiper/modules';
           entries.forEach((entry) => {
             if (entry.isIntersecting) {
               entry.target.classList.add('is-visible');
+              if (entry.target.classList.contains('service-card')) {
+                setTimeout(() => {
+                  entry.target.classList.add('is-revealed');
+                }, 1500);
+              }
               io.unobserve(entry.target);
             }
           });
